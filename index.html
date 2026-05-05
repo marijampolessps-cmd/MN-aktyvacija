@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1F3864">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MNI Schema">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>MNI Aktyvacijos Schema</title>
+<style>
+/* ── reset ir kintamieji ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --navy:#1F3864; --navy-l:#DEEAF1;
+  --red:#C00000;  --red-l:#FCDADB;
+  --green:#375623;--green-l:#EBF1DE;
+  --brown:#7B3F00;--brown-l:#FDE9D9;
+  --gold:#FFC000; --gold-l:#FFF8E0;
+  --grey:#F2F2F2; --dgrey:#555;
+  --white:#fff;   --black:#111;
+  --radius:10px;  --shadow:0 2px 12px rgba(0,0,0,.12);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  background:#F0F2F5;color:var(--black);min-height:100dvh;
+  padding-bottom:env(safe-area-inset-bottom);}
+
+/* ── header ──────────────────────────────────────────── */
+.app-header{
+  background:var(--navy);color:#fff;
+  padding:12px 16px 10px;
+  padding-top:calc(12px + env(safe-area-inset-top));
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 8px rgba(0,0,0,.25);
+}
+.app-header h1{font-size:15px;font-weight:700;margin-bottom:2px;}
+.app-header p{font-size:11px;opacity:.75;}
+.status-bar{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#70AD47;flex-shrink:0;}
+.status-dot.warn{background:#FFC000;}
+.status-dot.err{background:#C00000;}
+.status-txt{font-size:10px;opacity:.8;}
+.refresh-btn{margin-left:auto;background:rgba(255,255,255,.15);border:none;
+  color:#fff;font-size:10px;padding:3px 8px;border-radius:5px;cursor:pointer;}
+
+/* ── chain tabs ──────────────────────────────────────── */
+.chain-tabs{display:flex;gap:0;background:var(--navy);
+  padding:0 12px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.chain-tab{flex-shrink:0;padding:7px 16px;border-radius:20px;border:1.5px solid;
+  font-size:12px;font-weight:700;cursor:pointer;margin-right:6px;
+  transition:all .15s;white-space:nowrap;}
+
+/* ── main content ────────────────────────────────────── */
+.content{padding:12px 12px 20px;max-width:600px;margin:0 auto;}
+
+/* ── selector card ───────────────────────────────────── */
+.selector-card{background:#fff;border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;box-shadow:var(--shadow);}
+.selector-card label{font-size:12px;font-weight:600;color:var(--navy);
+  display:block;margin-bottom:6px;}
+.selector-card select{width:100%;font-size:14px;padding:10px 12px;
+  border-radius:8px;border:1.5px solid #DDD;background:#fff;
+  color:var(--black);appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23555' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;}
+.go-btn{width:100%;margin-top:8px;padding:12px;border:none;border-radius:8px;
+  font-size:14px;font-weight:700;color:#fff;cursor:pointer;
+  transition:opacity .15s;}
+.go-btn:active{opacity:.8;}
+
+/* ── result panel ────────────────────────────────────── */
+.result{display:none;}
+.result.show{display:block;}
+
+/* ── cards ───────────────────────────────────────────── */
+.card{border-radius:var(--radius);padding:14px;margin-bottom:10px;
+  box-shadow:var(--shadow);}
+.card-label{font-size:10px;font-weight:700;letter-spacing:.5px;
+  text-transform:uppercase;opacity:.75;margin-bottom:4px;}
+.card-name{font-size:20px;font-weight:700;margin-bottom:3px;line-height:1.2;}
+.card-role{font-size:12px;opacity:.7;}
+
+.step-title{font-size:12px;font-weight:700;color:var(--navy);
+  text-transform:uppercase;letter-spacing:.4px;
+  margin:14px 0 6px;display:flex;align-items:center;gap:6px;}
+.step-num{width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:#fff;flex-shrink:0;}
+
+.call-card{background:#fff;border-radius:var(--radius);
+  padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow);
+  border-left:4px solid;}
+.call-card .slot{font-size:10px;font-weight:700;opacity:.7;margin-bottom:3px;}
+.call-card .cname{font-size:16px;font-weight:700;margin-bottom:2px;}
+.call-card .crole{font-size:11px;opacity:.65;margin-bottom:6px;}
+.call-card .next{font-size:11px;opacity:.6;font-style:italic;}
+.call-card .no-more{font-size:11px;opacity:.5;font-style:italic;}
+
+/* ── rules ───────────────────────────────────────────── */
+.rules-card{background:#fff;border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow);margin-bottom:10px;}
+.rule-item{padding:8px 0;border-bottom:.5px solid #EEE;}
+.rule-item:last-child{border-bottom:none;}
+.rule-title{font-size:11px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.rule-body{font-size:11px;color:var(--dgrey);line-height:1.5;}
+
+/* ── tree section ────────────────────────────────────── */
+.tree-section{background:#fff;border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow);margin-bottom:10px;}
+.tree-section h3{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:10px;}
+.tree-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+/* ── loading/error states ────────────────────────────── */
+.loading{text-align:center;padding:40px 20px;color:var(--dgrey);}
+.loading-spinner{width:32px;height:32px;border:3px solid #EEE;
+  border-top-color:var(--navy);border-radius:50%;
+  animation:spin 1s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.error-msg{background:#FFF0F0;border:1px solid #FCDADB;border-radius:8px;
+  padding:12px 14px;font-size:12px;color:#C00000;margin-bottom:12px;}
+
+/* ── install prompt ──────────────────────────────────── */
+.install-banner{background:var(--gold-l);border:1px solid var(--gold);
+  border-radius:8px;padding:10px 14px;margin-bottom:12px;
+  display:none;align-items:center;gap:10px;}
+.install-banner.show{display:flex;}
+.install-banner p{font-size:11px;color:#7B3F00;flex:1;line-height:1.4;}
+.install-banner button{background:var(--navy);color:#fff;border:none;
+  padding:6px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;}
+
+/* ── settings modal ──────────────────────────────────── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:200;align-items:flex-end;}
+.modal-bg.open{display:flex;}
+.modal{background:#fff;border-radius:16px 16px 0 0;padding:20px 16px;
+  padding-bottom:calc(20px + env(safe-area-inset-bottom));
+  width:100%;max-height:80dvh;overflow-y:auto;}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--navy);}
+.modal label{font-size:12px;font-weight:600;color:var(--dgrey);
+  display:block;margin-bottom:4px;margin-top:12px;}
+.modal input{width:100%;font-size:13px;padding:10px 12px;
+  border-radius:8px;border:1.5px solid #DDD;background:#fff;}
+.modal input:focus{outline:none;border-color:var(--navy);}
+.modal-note{font-size:11px;color:var(--dgrey);line-height:1.5;
+  background:var(--grey);border-radius:6px;padding:8px 10px;margin-top:8px;}
+.modal-btns{display:flex;gap:8px;margin-top:16px;}
+.modal-btns button{flex:1;padding:12px;border:none;border-radius:8px;
+  font-size:13px;font-weight:700;cursor:pointer;}
+.btn-cancel{background:var(--grey);color:var(--black);}
+.btn-save{color:#fff;}
+
+/* ── settings icon ───────────────────────────────────── */
+.settings-btn{background:rgba(255,255,255,.15);border:none;color:#fff;
+  padding:5px 8px;border-radius:6px;cursor:pointer;font-size:16px;
+  margin-left:8px;}
+.header-row{display:flex;align-items:flex-start;justify-content:space-between;}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-row">
+    <div>
+      <h1>MNI Aktyvacijos Schema</h1>
+      <p>Marijampolės ligoninė — Skubios pagalbos skyrius</p>
+    </div>
+    <button class="settings-btn" onclick="openSettings()" title="Nustatymai">⚙️</button>
+  </div>
+  <div class="status-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <span class="status-txt" id="status-txt">Kraunama...</span>
+    <button class="refresh-btn" onclick="loadData(true)">⟳ Atnaujinti</button>
+  </div>
+</header>
+
+<div class="chain-tabs" id="chain-tabs"></div>
+
+<div class="content">
+
+  <div class="install-banner" id="install-banner">
+    <p>📱 <strong>Pridėkite prie pradžios ekrano</strong> — veiks kaip tikra app, net be interneto</p>
+    <button onclick="installApp()">Pridėti</button>
+  </div>
+
+  <div id="loading-state" class="loading">
+    <div class="loading-spinner"></div>
+    <p>Kraunami duomenys...</p>
+  </div>
+
+  <div id="error-state" class="error-msg" style="display:none;"></div>
+
+  <div id="main-ui" style="display:none;">
+    <div class="selector-card">
+      <label id="selector-label">Pasirinkite budintįjį:</label>
+      <select id="person-sel">
+        <option value="">— pasirinkite savo vardą —</option>
+      </select>
+      <button class="go-btn" id="go-btn" onclick="showResult()">Rodyti mano grandinę ▶</button>
+    </div>
+
+    <div class="result" id="result-panel">
+
+      <div class="card" id="my-card"></div>
+
+      <div class="step-title">
+        <div class="step-num" id="step1-num" style="background:var(--navy);">1</div>
+        Pirmiausia — skambinu koordinatoriui:
+      </div>
+      <div id="coord-card"></div>
+
+      <div class="step-title">
+        <div class="step-num" id="step2-num">2</div>
+        Tada — skambinu grandinės nariams:
+      </div>
+      <div id="call-cards"></div>
+
+      <div class="rules-card">
+        <div class="rule-item">
+          <div class="rule-title">Jei 1 iš 2 neatsiliepia</div>
+          <div class="rule-body">Po 2 bandymų — skambink antram. SMS koordinatoriui: „Nr. X neatsiliepia." Tu vis tiek važiuoji.</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">Jei abu neatsiliepia</div>
+          <div class="rule-body">SMS koordinatoriui: „Abu neatsiliepia — aktyvuok rezervinius." Tu vis tiek važiuoji.</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">Pranešimo formulė</div>
+          <div class="rule-body">„MNI paskelbtas. Atvykite kuo greičiau. Patvirtinkite: atvykstate?"</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">Patvirtinimo formulė</div>
+          <div class="rule-body">„Atvykstu" arba „Negaliu" — vienas žodis. Detalės — atvykus.</div>
+        </div>
+      </div>
+
+      <div class="tree-section">
+        <h3>Visos grandinės schema (jūs paryškintas)</h3>
+        <div class="tree-scroll" id="tree-svg"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3>⚙️ Nustatymai — Google Sheets</h3>
+
+    <div class="modal-note">
+      Įveskite savo Google Sheets dokumento ID. Duomenys nuskaito iš viešai prieinamo
+      lapo (be telefono numerių — BDAR saugus). Telefono numeriai niekada nesaugomi aplikacijoje.
+    </div>
+
+    <label>Google Sheets dokumento ID</label>
+    <input id="sheet-id-input" placeholder="Pvz.: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"
+           type="text" inputmode="url">
+
+    <label>Lapo pavadinimas (Sheet name)</label>
+    <input id="sheet-name-input" placeholder="Pvz.: Grandinė_A" type="text">
+
+    <div class="modal-note" style="margin-top:12px;">
+      <strong>Kaip gauti Sheet ID:</strong><br>
+      Atidarykite Google Sheets → žiūrėkite URL:<br>
+      docs.google.com/spreadsheets/d/<strong>[ŠIA YRA ID]</strong>/edit<br><br>
+      <strong>Lapas turi būti viešas:</strong> Dalintis → Visi, turintys nuorodą, gali peržiūrėti.
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeSettings()">Atšaukti</button>
+      <button class="btn-save" id="save-settings-btn" onclick="saveSettings()">Išsaugoti</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── NUMATYTIEJI DUOMENYS (kai nėra Google Sheets) ─────────────────────────
+const DEFAULT_CHAINS = {
+  A: {
+    label: "A — Gydytojai", color: "#C00000", light: "#FCDADB", dark: "#7B0000",
+    coord: { name: "A. Kuliavas", role: "SMG — Skyriaus vedėjas" },
+    members: [
+      { name:"A. Bajelis",             role:"SMG" },
+      { name:"N. Brimonienė",          role:"SMG" },
+      { name:"M. Šteimantaitė",        role:"SMG" },
+      { name:"S. Jokubauskienė",       role:"SMG" },
+      { name:"V. I. Vaitkieliūnaitė",  role:"SMG" },
+      { name:"N. Jasinskas",           role:"SMG" },
+      { name:"J. Cėpla",               role:"SMG" },
+      { name:"G. Mickutė",             role:"SMG" },
+      { name:"S. Maciulevičė",         role:"SMG" },
+      { name:"L. Neimanas",            role:"SMG" },
+      { name:"J. Strumksė",            role:"SMR" },
+      { name:"S. Ūksė",                role:"SMR" },
+      { name:"G. Kučiauskaitė",        role:"SMR" },
+      { name:"M. Šostak",              role:"SMR" },
+      { name:"R. Kairaitytė",          role:"MG"  },
+      { name:"E. Bajoriūnaitė",        role:"MG"  },
+      { name:"A. Miller",              role:"MG"  },
+      { name:"B. Kreišmonas",          role:"MG"  },
+      { name:"A. Pacaitytė",           role:"MG"  },
+      { name:"S. Monkelytė",           role:"MG"  },
+      { name:"H. Bouboual",            role:"MG"  },
+      { name:"E. Laurišonienė",        role:"VLG" },
+      { name:"N. Vitkauskienė",        role:"VLG" },
+      { name:"J. Vaitkūnienė",         role:"VLG" },
+      { name:"I. Ruškytė",             role:"VLG" },
+    ]
+  },
+  B: {
+    label: "B — Slaugytojos", color: "#375623", light: "#EBF1DE", dark: "#1E3012",
+    coord: { name: "S. Gruodienė", role: "BPS — Vyr. slaugos administratorė" },
+    members: [
+      { name:"A. Maižvilienė",         role:"BPS" },
+      { name:"B. Gustaitytė",          role:"BPS" },
+      { name:"E. Jablonskienė",        role:"BPS" },
+      { name:"G. Stanaitienė",         role:"BPS" },
+      { name:"I. Valiukevičiūtė",      role:"BPS" },
+      { name:"J. Buragienė",           role:"BPS" },
+      { name:"J. Civanavičienė",       role:"BPS" },
+      { name:"J. Lukoševičiūtė",       role:"BPS" },
+      { name:"K. Myru",                role:"BPS" },
+      { name:"L. Raudonytė",           role:"BPS" },
+      { name:"L. Šiugždinienė",        role:"BPS" },
+      { name:"R. Adomaitienė",         role:"BPS" },
+      { name:"R. Brusokienė",          role:"BPS" },
+      { name:"R. Dubininkienė",        role:"BPS" },
+      { name:"R. Kureivienė",          role:"BPS" },
+      { name:"R. Paulėkaitė",          role:"BPS" },
+      { name:"R. Renkienė",            role:"BPS" },
+      { name:"R. Šerpilovienė",        role:"BPS" },
+      { name:"R. Skrinskienė",         role:"BPS" },
+      { name:"S. Gajauskienė",         role:"BPS" },
+      { name:"S. Jakimavičienė",       role:"BPS" },
+      { name:"V. Bagdanavičienė",      role:"BPS" },
+      { name:"V. Samsonienė",          role:"BPS" },
+      { name:"V. Stačiokaitė",         role:"BPS" },
+      { name:"Z. Šliuževičienė",       role:"BPS" },
+      { name:"M. Miliauskienė",        role:"BPS" },
+      { name:"I. Kučiauskienė",        role:"BPS" },
+      { name:"G. Benekeraitienė",      role:"BPS" },
+      { name:"R. Šalaševičienė",       role:"BPS" },
+    ]
+  },
+  C: {
+    label: "C — Padėjėjos", color: "#7B3F00", light: "#FDE9D9", dark: "#4A2500",
+    coord: { name: "B. Vitkauskienė", role: "SP — Vyr. padėjėja / koordinatorė" },
+    members: [
+      { name:"A. Kulbokienė",          role:"SP" },
+      { name:"A. Luckuvienė",          role:"SP" },
+      { name:"G. Krakauskienė",        role:"SP" },
+      { name:"G. Melnikaitė",          role:"SP" },
+      { name:"J. Gričiuvienė",         role:"SP" },
+      { name:"A. Žiemė",               role:"SP" },
+      { name:"L. Karpavičienė",        role:"SP" },
+      { name:"L. Kiverienė",           role:"SP" },
+      { name:"L. Melnikienė",          role:"SP" },
+      { name:"L. Žilinskienė",         role:"SP" },
+      { name:"D. Žukauskienė",         role:"SP" },
+      { name:"R. Valaitienė",          role:"SP" },
+      { name:"V. Dražbienė",           role:"SP" },
+      { name:"V. Virbickienė",         role:"SP" },
+      { name:"I. Vaitkevičienė",       role:"SP" },
+      { name:"A. Judickienė",          role:"SP" },
+      { name:"N. Matusevičienė",       role:"SP" },
+      { name:"D. Šeštokienė",          role:"SP" },
+      { name:"S. Dabrilė",             role:"SP" },
+      { name:"R. Makejenkovienė",      role:"SP" },
+      { name:"V. Giebienė",            role:"SP" },
+    ]
+  }
+};
+
+// ── STATE ─────────────────────────────────────────────
+let CHAINS = JSON.parse(JSON.stringify(DEFAULT_CHAINS));
+let curChain = "A";
+let deferredInstall = null;
+
+// ── SERVICE WORKER ────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .catch(e => console.warn('SW:', e));
+}
+
+// ── INSTALL PROMPT ────────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+
+function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(() => {
+    deferredInstall = null;
+    document.getElementById('install-banner').classList.remove('show');
+  });
+}
+
+// ── GOOGLE SHEETS LOADER ──────────────────────────────
+function getSettings() {
+  return {
+    sheetId:   localStorage.getItem('mni_sheet_id')   || '',
+    sheetName: localStorage.getItem('mni_sheet_name') || 'Grandine_A',
+  };
+}
+
+async function loadData(force = false) {
+  const { sheetId } = getSettings();
+  setStatus('loading', 'Kraunama...');
+
+  if (!sheetId) {
+    // Naudojam numatytuosius duomenis
+    CHAINS = JSON.parse(JSON.stringify(DEFAULT_CHAINS));
+    renderUI();
+    setStatus('ok', 'Naudojami įdiegti duomenys (Google Sheets nesukonfigūruotas)');
+    return;
+  }
+
+  // Bandyti nuskaityti iš Google Sheets
+  // Kiekvienas lapas: Grandinė_A, Grandinė_B, Grandinė_C
+  // Stulpeliai: Vardas | Pareigos | Koordinatorius (TRUE/FALSE)
+  const sheets = ['Grandine_A','Grandine_B','Grandine_C'];
+  const chainKeys = ['A','B','C'];
+
+  try {
+    let anyLoaded = false;
+    for (let i = 0; i < sheets.length; i++) {
+      const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheets[i])}`;
+      const res = await fetch(url, { cache: force ? 'no-cache' : 'default' });
+      if (!res.ok) continue;
+      const csv = await res.text();
+      const rows = parseCSV(csv);
+      if (rows.length < 2) continue;
+      // Formattas: Vardas,Pareigos,Koordinatorius(true/false)
+      const key = chainKeys[i];
+      const coordRow = rows.find(r => r[2] && r[2].toString().toUpperCase() === 'TRUE');
+      const memberRows = rows.filter(r => !r[2] || r[2].toString().toUpperCase() !== 'TRUE');
+      if (coordRow) {
+        CHAINS[key].coord = { name: coordRow[0], role: coordRow[1] };
+      }
+      if (memberRows.length > 0) {
+        CHAINS[key].members = memberRows
+          .filter(r => r[0] && r[0].toString().trim())
+          .map(r => ({ name: r[0].toString().trim(), role: (r[1]||'').toString().trim() }));
+      }
+      anyLoaded = true;
+    }
+    if (anyLoaded) {
+      setStatus('ok', `Duomenys atnaujinti iš Google Sheets — ${new Date().toLocaleTimeString('lt-LT')}`);
+    } else {
+      throw new Error('Nepavyko nuskaityti duomenų');
+    }
+  } catch(e) {
+    // Fallback į cache arba numatytuosius
+    const cached = localStorage.getItem('mni_cached_chains');
+    if (cached) {
+      try { CHAINS = JSON.parse(cached); } catch(_) {}
+      setStatus('warn', 'Naudojami išsaugoti duomenys (interneto nėra)');
+    } else {
+      CHAINS = JSON.parse(JSON.stringify(DEFAULT_CHAINS));
+      setStatus('warn', 'Google Sheets nepasiekiamas — naudojami įdiegti duomenys');
+    }
+  }
+
+  // Saugom cache'e
+  try { localStorage.setItem('mni_cached_chains', JSON.stringify(CHAINS)); } catch(_) {}
+  renderUI();
+}
+
+function parseCSV(text) {
+  return text.trim().split('\n').slice(1).map(line => {
+    const cols = []; let cur = ''; let inQ = false;
+    for (const ch of line) {
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; }
+      else { cur += ch; }
+    }
+    cols.push(cur.trim());
+    return cols;
+  });
+}
+
+function setStatus(type, txt) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot' + (type==='warn'?' warn':type==='err'?' err':'');
+  document.getElementById('status-txt').textContent = txt;
+}
+
+// ── UI RENDER ─────────────────────────────────────────
+function renderUI() {
+  document.getElementById('loading-state').style.display = 'none';
+  document.getElementById('main-ui').style.display = 'block';
+  buildTabs();
+  selectChain(curChain, false);
+}
+
+function buildTabs() {
+  const el = document.getElementById('chain-tabs');
+  el.innerHTML = '';
+  Object.entries(CHAINS).forEach(([key, ch]) => {
+    const btn = document.createElement('button');
+    btn.className = 'chain-tab';
+    btn.id = 'tab-' + key;
+    btn.textContent = ch.label;
+    btn.style.borderColor = ch.color;
+    btn.onclick = () => selectChain(key, true);
+    el.appendChild(btn);
+  });
+}
+
+function selectChain(key, resetResult=true) {
+  curChain = key;
+  const ch = CHAINS[key];
+  Object.keys(CHAINS).forEach(k => {
+    const btn = document.getElementById('tab-'+k);
+    if (!btn) return;
+    btn.style.background = k===key ? CHAINS[k].color : 'rgba(255,255,255,.1)';
+    btn.style.color      = k===key ? '#fff' : CHAINS[k].color;
+  });
+  document.getElementById('go-btn').style.background = ch.color;
+  document.getElementById('step1-num').style.background = ch.color;
+  document.getElementById('step2-num').style.background = ch.color;
+
+  const sel = document.getElementById('person-sel');
+  const allNodes = [ch.coord, ...ch.members];
+  sel.innerHTML = '<option value="">— pasirinkite savo vardą —</option>';
+  allNodes.forEach((m, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = `${m.name}  (${m.role})`;
+    sel.appendChild(o);
+  });
+
+  if (resetResult) {
+    document.getElementById('result-panel').classList.remove('show');
+  }
+}
+
+function levelOf(i) { let lv=0,j=i; while(j>0){j=Math.floor((j-1)/2);lv++;} return lv; }
+function childrenOf(i, n) { return [2*i+1,2*i+2].filter(x=>x<n); }
+
+function showResult() {
+  const sel = document.getElementById('person-sel');
+  const idx = parseInt(sel.value);
+  if (isNaN(idx) || sel.value === '') { alert('Pasirinkite savo vardą!'); return; }
+
+  const ch = CHAINS[curChain];
+  const allNodes = [ch.coord, ...ch.members];
+  const N = allNodes.length;
+  const me = allNodes[idx];
+  const kids = childrenOf(idx, N);
+  const lv = levelOf(idx);
+
+  // Mano kortelė
+  document.getElementById('my-card').style.background = idx===0 ? ch.color : ch.light;
+  document.getElementById('my-card').style.borderLeft = `4px solid ${ch.color}`;
+  document.getElementById('my-card').innerHTML = `
+    <div class="card-label" style="color:${idx===0?'rgba(255,255,255,.8)':ch.color}">
+      ${idx===0?'KOORDINATORIUS':'JŪSŲ POZICIJA'} · Grandinė ${curChain} · Lygis ${lv} · #${idx+1}
+    </div>
+    <div class="card-name" style="color:${idx===0?'#fff':ch.dark||'#111'}">${me.name}</div>
+    <div class="card-role" style="color:${idx===0?'rgba(255,255,255,.75)':ch.dark||'#555'}">${me.role}</div>`;
+
+  // Koordinatoriaus kortelė
+  const coordEl = document.getElementById('coord-card');
+  if (idx === 0) {
+    coordEl.innerHTML = `<div style="font-size:12px;color:#777;padding:8px 0;font-style:italic;">
+      Jūs esate koordinatorius — jūs inicijuojate visą grandinę.</div>`;
+  } else {
+    coordEl.innerHTML = `
+      <div class="call-card" style="border-color:var(--navy);background:#F0F3F8;">
+        <div class="slot" style="color:var(--navy)">KOORDINATORIUS — SKAMBINU PIRMAM</div>
+        <div class="cname">${ch.coord.name}</div>
+        <div class="crole">${ch.coord.role}</div>
+      </div>`;
+  }
+
+  // Skambinimo kortelės
+  const cardsEl = document.getElementById('call-cards');
+  if (!kids.length) {
+    cardsEl.innerHTML = `<div style="font-size:12px;color:#777;padding:8px 0;font-style:italic;">
+      Jūs esate paskutinis grandinėje — jums skambins, bet jūs žemyn neskambinate.</div>`;
+  } else {
+    cardsEl.innerHTML = kids.map((ki, slot) => {
+      const km = allNodes[ki];
+      const gkids = childrenOf(ki, N);
+      const nextTxt = gkids.length
+        ? 'Jie skambins: ' + gkids.map(g=>`${allNodes[g].name}`).join(', ')
+        : 'Paskutiniai grandinėje';
+      return `<div class="call-card" style="border-color:${ch.color};">
+        <div class="slot" style="color:${ch.color}">
+          ${slot===0?'SKAMBINU PIRM.':'SKAMBINU ANTR.'}  #${ki+1}
+        </div>
+        <div class="cname">${km.name}</div>
+        <div class="crole">${km.role}</div>
+        <div class="next">${nextTxt}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Medžio schema
+  buildTreeSVG(ch, idx, N, allNodes);
+
+  document.getElementById('result-panel').classList.add('show');
+  // Scroll į rezultatą
+  document.querySelector('.selector-card').scrollIntoView({behavior:'smooth'});
+}
+
+function buildTreeSVG(ch, meIdx, N, allNodes) {
+  const NW=130, NH=56, HG=10, VG=42;
+  const byLev={}; const poses={};
+  for(let i=0;i<N;i++){const lv=levelOf(i);(byLev[lv]=byLev[lv]||[]).push(i);}
+  const maxLev=Math.max(...Object.keys(byLev).map(Number));
+  const maxPR=Math.max(...Object.values(byLev).map(a=>a.length));
+  const svgW=Math.max(320, maxPR*(NW+HG));
+  const svgH=(maxLev+1)*(NH+VG)+VG/2;
+
+  for(let lv=0;lv<=maxLev;lv++){
+    const arr=byLev[lv]; const k=arr.length;
+    const tw=k*(NW+HG)-HG; const sx=(svgW-tw)/2;
+    arr.forEach((id,sl)=>{ poses[id]={x:sx+sl*(NW+HG), y:VG/2+lv*(NH+VG)}; });
+  }
+
+  const myKids=childrenOf(meIdx,N);
+
+  function ah(x,y,col){
+    return `<polygon points="${x},${y} ${x-4},${y-7} ${x+4},${y-7}" fill="${col}"/>`;
+  }
+
+  let svgLines='', svgNodes='';
+
+  // Linijos
+  for(let i=0;i<N;i++){
+    childrenOf(i,N).forEach(ci=>{
+      if(!poses[i]||!poses[ci])return;
+      const px=poses[i].x+NW/2, py=poses[i].y+NH;
+      const cx=poses[ci].x+NW/2, cy=poses[ci].y;
+      const act=i===meIdx;
+      const col=act?ch.color:'#CCC'; const lw=act?2:1;
+      const my=py+(cy-py)*0.42;
+      svgLines+=`<path d="M${px},${py}L${px},${my}L${cx},${my}L${cx},${cy}"
+        fill="none" stroke="${col}" stroke-width="${lw}" stroke-linecap="round"/>
+        ${ah(cx,cy,col)}`;
+    });
+  }
+
+  // Rodyklė aukštyn
+  if(meIdx>0&&poses[meIdx]&&poses[0]){
+    const mx=poses[meIdx].x+NW/2, my=poses[meIdx].y;
+    const cx=poses[0].x+NW/2, cy=poses[0].y+NH;
+    const ctrlX=(mx+cx)/2-15, ctrlY=(my+cy)/2-15;
+    svgLines+=`<path d="M${mx},${my}Q${ctrlX},${ctrlY} ${cx},${cy}"
+      fill="none" stroke="${ch.color}" stroke-width="2" stroke-dasharray="6,3"
+      stroke-linecap="round" marker-end="url(#mnarr)"/>`;
+  }
+
+  // Mazgai
+  for(let i=0;i<N;i++){
+    if(!poses[i])continue;
+    const {x,y}=poses[i];
+    const isMe=i===meIdx, isC=i===0, isCall=myKids.includes(i);
+    const isOther=!isMe&&!isC&&!isCall;
+    const bg=isMe?ch.color:isC&&meIdx>0?'#1F3864':isCall?ch.light:'#F5F5F4';
+    const bc=isMe?ch.color:isC?'#1F3864':isCall?ch.color:'#DDD';
+    const fc=isMe||(isC&&meIdx>0)?'#fff':isCall?ch.dark||'#111':'#AAA';
+    const bw=isMe||(isC&&meIdx>0)||isCall?2:0.8;
+    const op=isOther&&meIdx>=0?.3:1;
+    const nm=allNodes[i].name.length>15?allNodes[i].name.slice(0,14)+'…':allNodes[i].name;
+    const rl=allNodes[i].role;
+    const tag=isMe?'▶ JŪS':isCall?'SKAMBINU':isC&&meIdx>0?'↑ PIRMA':'';
+    const tagC=isMe?ch.color:isC?'#1F3864':ch.color;
+
+    svgNodes+=`<g opacity="${op}">
+      <rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="6"
+        fill="${bg}" stroke="${bc}" stroke-width="${bw}"/>`;
+    if(tag&&meIdx>=0){
+      const tw2=tag.length*5.5+8;
+      svgNodes+=`<rect x="${x+4}" y="${y-10}" width="${tw2}" height="13" rx="6" fill="${tagC}"/>
+        <text x="${x+4+tw2/2}" y="${y-2}" text-anchor="middle"
+          font-family="Arial,sans-serif" font-size="7" font-weight="700" fill="#fff">${tag}</text>`;
+    }
+    svgNodes+=`<text x="${x+7}" y="${y+14}" font-family="Arial,sans-serif" font-size="8"
+        font-weight="700" fill="${fc}" opacity=".75">${rl}</text>
+      <text x="${x+7}" y="${y+30}" font-family="Arial,sans-serif" font-size="10.5"
+        font-weight="700" fill="${fc}">${nm}</text>
+      <text x="${x+7}" y="${y+46}" font-family="Arial,sans-serif" font-size="8"
+        fill="${fc}" opacity=".6">
+        ${childrenOf(i,N).length?'→ '+childrenOf(i,N).length+' asm.':'⊘ pask.'}
+      </text>
+    </g>`;
+  }
+
+  const svg=`<svg width="${svgW}" viewBox="0 0 ${svgW} ${svgH}"
+    style="display:block;min-width:${svgW}px;">
+    <defs><marker id="mnarr" viewBox="0 0 10 10" refX="9" refY="5"
+      markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="${ch.color}"
+        stroke-width="1.5" stroke-linecap="round"/>
+    </marker></defs>
+    ${svgLines}${svgNodes}</svg>`;
+
+  document.getElementById('tree-svg').innerHTML = svg;
+}
+
+// ── SETTINGS ──────────────────────────────────────────
+function openSettings() {
+  const s = getSettings();
+  document.getElementById('sheet-id-input').value = s.sheetId;
+  document.getElementById('sheet-name-input').value = s.sheetName;
+  document.getElementById('save-settings-btn').style.background = CHAINS[curChain].color;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('modal-bg').classList.remove('open');
+}
+function saveSettings() {
+  const id = document.getElementById('sheet-id-input').value.trim();
+  const name = document.getElementById('sheet-name-input').value.trim();
+  localStorage.setItem('mni_sheet_id', id);
+  localStorage.setItem('mni_sheet_name', name || 'Grandine_A');
+  closeSettings();
+  loadData(true);
+}
+
+// Uždaryti modalą paspaudus foną
+document.getElementById('modal-bg').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeSettings();
+});
+
+// ── INIT ──────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>

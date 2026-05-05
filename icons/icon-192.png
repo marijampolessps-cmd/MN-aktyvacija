@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="34" fill="#1F3864"/>
+  <text x="96" y="72" font-family="Arial,sans-serif" font-size="53" font-weight="bold" fill="#FFC000" text-anchor="middle">MNI</text>
+  <text x="96" y="119" font-family="Arial,sans-serif" font-size="34" fill="white" text-anchor="middle">Aktyvacija</text>
+  <line x1="28" y1="138" x2="163" y2="138" stroke="#FFC000" stroke-width="4"/>
+  <text x="96" y="168" font-family="Arial,sans-serif" font-size="24" fill="#AAAACC" text-anchor="middle">Marijampole</text>
+</svg>
